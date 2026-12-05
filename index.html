@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXORA - 3D Endless Runner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="loading">NEXORA</div>
+
+    <div id="game">
+        <header>
+            <h1>NEXORA</h1>
+            <p>THE FUTURE IS YOURS</p>
+        </header>
+
+        <div id="hud">
+            <span>👑 CROWNIX: <b id="coins">0</b></span>
+            <span>SCORE: <b id="score">0</b></span>
+        </div>
+
+        <div id="game-screen"></div>
+
+        <div id="menu">
+            <h2>READY TO RUN?</h2>
+            <button id="start">START GAME</button>
+            <button id="characters">CHARACTERS</button>
+            <button id="shop">CROWNIX SHOP</button>
+        </div>
+
+        <div id="controls">
+            <button id="left">◀</button>
+            <button id="jump">▲</button>
+            <button id="right">▶</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

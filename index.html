@@ -1,40 +1,43 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NEXORA - 3D Endless Runner</title>
+    <meta name="theme-color" content="#050914">
+    <title>NEXORA — The Future Is Yours</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="loading">NEXORA</div>
+    <main id="game">
 
-    <div id="game">
         <header>
             <h1>NEXORA</h1>
             <p>THE FUTURE IS YOURS</p>
         </header>
 
-        <div id="hud">
+        <section id="hud">
             <span>👑 CROWNIX: <b id="coins">0</b></span>
             <span>SCORE: <b id="score">0</b></span>
-        </div>
+        </section>
 
         <div id="game-screen"></div>
 
-        <div id="menu">
-            <h2>READY TO RUN?</h2>
-            <button id="start">START GAME</button>
+        <section id="menu">
+            <h2>ENTER THE FUTURE</h2>
+            <p>2080 — THE CITY NEVER STOPS</p>
+            <button id="start">START RUNNING</button>
             <button id="characters">CHARACTERS</button>
             <button id="shop">CROWNIX SHOP</button>
-        </div>
+        </section>
 
-        <div id="controls">
-            <button id="left">◀</button>
-            <button id="jump">▲</button>
-            <button id="right">▶</button>
-        </div>
-    </div>
+        <section id="controls">
+            <button id="left" aria-label="Move left">◀</button>
+            <button id="jump" aria-label="Jump">▲</button>
+            <button id="right" aria-label="Move right">▶</button>
+        </section>
+
+    </main>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="game.js"></script>

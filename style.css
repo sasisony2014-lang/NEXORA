@@ -14,7 +14,7 @@ body {
 
 #game {
     width: 100%;
-    height: 100vh;
+    height: 100dvh;
     position: relative;
     background: radial-gradient(circle at top, #142b50, #050914 75%);
 }
@@ -30,7 +30,7 @@ header {
 
 header h1 {
     color: #ffd76a;
-    font-size: 32px;
+    font-size: clamp(25px, 5vw, 38px);
     letter-spacing: 8px;
     text-shadow: 0 0 18px #e6a900;
 }
@@ -44,11 +44,12 @@ header p {
 
 #hud {
     position: absolute;
-    top: 90px;
+    top: 95px;
     left: 15px;
     right: 15px;
     display: flex;
     justify-content: space-between;
+    gap: 10px;
     z-index: 5;
     font-weight: bold;
 }
@@ -80,9 +81,9 @@ header p {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: min(85%, 350px);
+    width: min(88%, 370px);
     text-align: center;
-    background: #071326dd;
+    background: #071326ee;
     border: 1px solid #d9ad3c;
     border-radius: 20px;
     padding: 25px;
@@ -92,8 +93,14 @@ header p {
 
 #menu h2 {
     color: #ffe08a;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
     letter-spacing: 3px;
+}
+
+#menu p {
+    color: #65eaff;
+    font-size: 11px;
+    margin-bottom: 16px;
 }
 
 button {
@@ -128,16 +135,28 @@ button:hover {
     border-radius: 50%;
     font-size: 20px;
     background: #102c46dd;
-    color: #fff;
-}
-
-#loading {
-    display: none;
+    color: white;
+    touch-action: manipulation;
 }
 
 @media (min-width: 800px) {
     #controls button {
         width: 65px;
         height: 65px;
+    }
+}
+
+@media (max-height: 500px) {
+    header {
+        top: 5px;
+    }
+    #hud {
+        top: 65px;
+    }
+    #menu {
+        padding: 12px;
+    }
+    #controls {
+        bottom: 5px;
     }
 }

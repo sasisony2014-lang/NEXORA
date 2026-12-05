@@ -1,408 +1,487 @@
 
-// =====================================
-// NEXORA - 3D FUTURISTIC ENDLESS RUNNER
-// =====================================
-
 const screen = document.getElementById("game-screen");
 const menu = document.getElementById("menu");
 const scoreText = document.getElementById("score");
 const coinsText = document.getElementById("coins");
 
-let scene, camera, renderer, player;
-let running = false;
-let score = 0;
-let crownix = 0;
-let lane = 1;
-let jumpVelocity = 0;
-let playerY = 0;
-let spawnTimer = 0;
-let gameSpeed = 0.32;
-
-const lanes = [-2.4, 0, 2.4];
-const obstacles = [];
-const coinObjects = [];
-const roadLines = [];
-const buildings = [];
-
-function createGame() {
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x071326);
-    scene.fog = new THREE.Fog(0x071326, 20, 100);
-
-    camera = new THREE.PerspectiveCamera(
-        65,
-        screen.clientWidth / screen.clientHeight,
-        0.1,
-        200
-    );
-    camera.position.set(0, 6, 11);
-    camera.lookAt(0, 1, -5);
-
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(screen.clientWidth, screen.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    screen.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0x9edfff, 0x17202c, 2));
-
-    const light = new THREE.DirectionalLight(0xffffff, 2);
-    light.position.set(-5, 12, 8);
-    scene.add(light);
-
-    // Futuristic road
-    const road = new THREE.Mesh(
-        new THREE.BoxGeometry(9, 0.3, 200),
-        new THREE.MeshStandardMaterial({
-            color: 0x17283c,
-            metalness: 0.6,
-            roughness: 0.5
-        })
-    );
-    road.position.set(0, -0.2, -40);
-    scene.add(road);
-
-    // Glowing road edges
-    for (const x of [-4.5, 4.5]) {
-        const edge = new THREE.Mesh(
-            new THREE.BoxGeometry(0.12, 0.08, 200),
-            new THREE.MeshBasicMaterial({ color: 0x00dfff })
-        );
-        edge.position.set(x, 0, -40);
-        scene.add(edge);
-    }
-
-    // Lane markings
-    for (const x of [-1.5, 1.5]) {
-        for (let z = -95; z < 10; z += 8) {
-            const line = new THREE.Mesh(
-                new THREE.BoxGeometry(0.06, 0.04, 3),
-                new THREE.MeshBasicMaterial({ color: 0x65dfff })
-            );
-            line.position.set(x, 0, z);
-            scene.add(line);
-            roadLines.push(line);
-        }
-    }
-
-    // Futuristic city buildings
-    for (let side of [-1, 1]) {
-        for (let i = 0; i < 22; i++) {
-            const height = 4 + Math.random() * 13;
-            const building = new THREE.Mesh(
-                new THREE.BoxGeometry(3, height, 3),
-                new THREE.MeshStandardMaterial({
-                    color: i % 2 ? 0x142e50 : 0x20294b,
-                    emissive: 0x071b38
-                })
-            );
-
-            building.position.set(
-                side * (7 + Math.random() * 5),
-                height / 2 - 0.1,
-                -i * 5
-            );
-
-            scene.add(building);
-            buildings.push(building);
-
-            const glow = new THREE.Mesh(
-                new THREE.BoxGeometry(0.12, height * 0.7, 0.08),
-                new THREE.MeshBasicMaterial({ color: 0x00cfff })
-            );
-            glow.position.set(
-                building.position.x - side * 1.52,
-                height / 2,
-                building.position.z
-            );
-            scene.add(glow);
-        }
-    }
-
-    // Player character
-    player = new THREE.Group();
-
-    const body = new THREE.Mesh(
-        new THREE.BoxGeometry(0.8, 1.2, 0.45),
-        new THREE.MeshStandardMaterial({
-            color: 0x16c8ed,
-            metalness: 0.5,
-            roughness: 0.3
-        })
-    );
-    body.position.y = 1.25;
-    player.add(body);
-
-    const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.38, 20, 20),
-        new THREE.MeshStandardMaterial({ color: 0xffc99c })
-    );
-    head.position.y = 2.15;
-    player.add(head);
-
-    const visor = new THREE.Mesh(
-        new THREE.BoxGeometry(0.55, 0.16, 0.12),
-        new THREE.MeshBasicMaterial({ color: 0xffd65c })
-    );
-    visor.position.set(0, 2.18, -0.34);
-    player.add(visor);
-
-    player.position.set(0, 0, 3);
-    scene.add(player);
-
-    createFloorDetails();
+if (!window.THREE) {
+    menu.innerHTML = "<h2>3D ENGINE NOT LOADED</h2><p>Check your internet connection and reload.</p>";
+    throw new Error("Three.js failed to load");
 }
 
-function createFloorDetails() {
-    // Decorative glowing city lights
-    for (let i = 0; i < 35; i++) {
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x071326);
+scene.fog = new THREE.Fog(0x071326, 25, 100);
+
+const camera = new THREE.PerspectiveCamera(
+    65, window.innerWidth / window.innerHeight, 0.1, 200
+);
+camera.position.set(0, 5, 10);
+camera.lookAt(0, 1, -8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
+renderer.setSize(screen.clientWidth, screen.clientHeight);
+renderer.shadowMap.enabled = true;
+screen.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x9edfff, 0x172033, 2));
+
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(-5, 12, 8);
+sun.castShadow = true;
+scene.add(sun);
+
+const gold = new THREE.MeshStandardMaterial({
+    color: 0xffc94a,
+    metalness: 0.65,
+    roughness: 0.3
+});
+
+const blue = new THREE.MeshStandardMaterial({
+    color: 0x00d9ff,
+    emissive: 0x003b66,
+    metalness: 0.5,
+    roughness: 0.3
+});
+
+const dark = new THREE.MeshStandardMaterial({
+    color: 0x18283c,
+    metalness: 0.5,
+    roughness: 0.5
+});
+
+// Road
+const road = new THREE.Mesh(
+    new THREE.BoxGeometry(9, 0.3, 120),
+    new THREE.MeshStandardMaterial({ color: 0x172334 })
+);
+road.position.set(0, -0.2, -35);
+road.receiveShadow = true;
+scene.add(road);
+
+// Road lane markings
+const markings = [];
+for (let z = -90; z < 15; z += 6) {
+    for (const x of [-1.5, 1.5]) {
+        const line = new THREE.Mesh(
+            new THREE.BoxGeometry(0.06, 0.025, 2.5),
+            blue
+        );
+        line.position.set(x, 0, z);
+        scene.add(line);
+        markings.push(line);
+    }
+}
+
+// Futuristic city buildings
+const buildings = [];
+for (let i = 0; i < 35; i++) {
+    for (const side of [-1, 1]) {
+        const h = 4 + Math.random() * 13;
+        const building = new THREE.Mesh(
+            new THREE.BoxGeometry(3, h, 3),
+            new THREE.MeshStandardMaterial({
+                color: i % 2 ? 0x142d4d : 0x202b48,
+                emissive: 0x071b36
+            })
+        );
+        building.position.set(side * (7 + Math.random() * 4), h / 2 - 0.1, -i * 4);
+        scene.add(building);
+        buildings.push(building);
+
         const light = new THREE.Mesh(
-            new THREE.BoxGeometry(0.15, 0.15, 0.15),
-            new THREE.MeshBasicMaterial({ color: 0xffd45c })
+            new THREE.BoxGeometry(0.08, h * 0.65, 0.08),
+            blue
         );
         light.position.set(
-            (Math.random() > 0.5 ? 1 : -1) * (5 + Math.random() * 4),
-            0.2,
-            -Math.random() * 100
+            building.position.x - side * 1.51,
+            h / 2,
+            building.position.z
         );
         scene.add(light);
     }
 }
 
-function createObstacle() {
-    const laneIndex = Math.floor(Math.random() * 3);
+// Player
+const player = new THREE.Group();
+scene.add(player);
 
+const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.8, 1.1, 0.45),
+    gold
+);
+body.position.y = 1.25;
+body.castShadow = true;
+player.add(body);
+
+const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 20, 20),
+    new THREE.MeshStandardMaterial({ color: 0xffd0a0 })
+);
+head.position.y = 2.05;
+player.add(head);
+
+const legs = [];
+for (const x of [-0.23, 0.23]) {
+    const leg = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.7, 0.25),
+        dark
+    );
+    leg.position.set(x, 0.35, 0);
+    player.add(leg);
+    legs.push(leg);
+}
+
+// Ground skateboard
+const board = new THREE.Group();
+const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(1.35, 0.13, 0.48),
+    gold
+);
+board.add(deck);
+
+for (const x of [-0.48, 0.48]) {
+    for (const z of [-0.19, 0.19]) {
+        const wheel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.12, 0.12, 0.12, 12),
+            dark
+        );
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, -0.13, z);
+        board.add(wheel);
+    }
+}
+board.position.y = 0.18;
+board.visible = false;
+player.add(board);
+
+// Game objects
+const obstacles = [];
+const collectibles = [];
+
+function createObstacle() {
+    const lane = Math.floor(Math.random() * 3) - 1;
     const obstacle = new THREE.Mesh(
-        new THREE.BoxGeometry(1.35, 1.5, 0.8),
+        new THREE.BoxGeometry(1.1, 1.2, 0.9),
         new THREE.MeshStandardMaterial({
-            color: 0xf04a65,
-            emissive: 0x651020,
-            metalness: 0.4
+            color: 0xff365c,
+            emissive: 0x551020
         })
     );
-
-    obstacle.position.set(lanes[laneIndex], 0.75, -65);
+    obstacle.position.set(lane * 3, 0.6, -65);
     scene.add(obstacle);
     obstacles.push(obstacle);
 }
 
 function createCoin() {
-    const laneIndex = Math.floor(Math.random() * 3);
-
+    const lane = Math.floor(Math.random() * 3) - 1;
     const coin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.45, 0.45, 0.12, 32),
-        new THREE.MeshStandardMaterial({
-            color: 0xffd34e,
-            metalness: 0.85,
-            roughness: 0.2,
-            emissive: 0x765000
-        })
+        new THREE.TorusGeometry(0.35, 0.12, 10, 20),
+        gold
     );
-
-    coin.rotation.x = Math.PI / 2;
-    coin.position.set(lanes[laneIndex], 1.3, -65);
+    coin.position.set(lane * 3, 1.3, -65);
     scene.add(coin);
-    coinObjects.push(coin);
+    collectibles.push(coin);
 }
 
+let lane = 0;
+let jumpVelocity = 0;
+let jumping = false;
+let sliding = false;
+let slideTimer = 0;
+let boardTimer = 0;
+let score = 0;
+let coins = Number(localStorage.getItem("nexoraCoins") || 0);
+let speed = 0.35;
+let running = false;
+let lastSpawn = 0;
+let lastCoin = 0;
+let animationId = null;
+
+coinsText.textContent = coins;
+
 function moveLeft() {
-    if (running) lane = Math.max(0, lane - 1);
+    if (running) lane = Math.max(-1, lane - 1);
 }
 
 function moveRight() {
-    if (running) lane = Math.min(2, lane + 1);
+    if (running) lane = Math.min(1, lane + 1);
 }
 
 function jump() {
-    if (running && playerY === 0) {
+    if (running && !jumping && !sliding) {
+        jumping = true;
         jumpVelocity = 0.22;
     }
 }
 
-function updateGame(delta) {
+function slide() {
+    if (running && !jumping) {
+        sliding = true;
+        slideTimer = 0.65;
+    }
+}
+
+function activateBoard() {
+    if (running && boardTimer <= 0) {
+        boardTimer = 5;
+        board.visible = true;
+    }
+}
+
+document.getElementById("left").onclick = moveLeft;
+document.getElementById("right").onclick = moveRight;
+document.getElementById("jump").onclick = jump;
+
+document.addEventListener("keydown", e => {
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) {
+        e.preventDefault();
+    }
+
+    if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") moveLeft();
+    if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") moveRight();
+    if (e.key === "ArrowUp" || e.key === " ") jump();
+    if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") slide();
+    if (e.key.toLowerCase() === "b") activateBoard();
+    if (e.key === "Escape" && running) pauseGame();
+});
+
+// Mobile swipe
+let touchStartX = 0;
+let touchStartY = 0;
+
+renderer.domElement.addEventListener("touchstart", e => {
+    touchStartX = e.changedTouches[0].clientX;
+    touchStartY = e.changedTouches[0].clientY;
+}, { passive: true });
+
+renderer.domElement.addEventListener("touchend", e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 30) moveRight();
+        if (dx < -30) moveLeft();
+    } else {
+        if (dy < -30) jump();
+        if (dy > 30) slide();
+    }
+}, { passive: true });
+
+function startGame() {
+    obstacles.forEach(o => scene.remove(o));
+    collectibles.forEach(c => scene.remove(c));
+    obstacles.length = 0;
+    collectibles.length = 0;
+
+    score = 0;
+    speed = 0.35;
+    lane = 0;
+    jumping = false;
+    sliding = false;
+    boardTimer = 0;
+    board.visible = false;
+    player.position.set(0, 0, 0);
+    running = true;
+    lastSpawn = 0;
+    lastCoin = 0;
+
+    menu.style.display = "none";
+    scoreText.textContent = "0";
+
+    if (animationId) cancelAnimationFrame(animationId);
+    animate();
+}
+
+function gameOver() {
+    running = false;
+    board.visible = false;
+    menu.style.display = "block";
+    menu.innerHTML = `
+        <h2>RUN FINISHED</h2>
+        <p>YOUR SCORE: ${score}</p>
+        <p>CROWNIX COLLECTED: ${coins}</p>
+        <button id="restart">RUN AGAIN</button>
+        <button id="home">MAIN MENU</button>
+    `;
+    document.getElementById("restart").onclick = startGame;
+    document.getElementById("home").onclick = showMenu;
+}
+
+function showMenu() {
+    running = false;
+    menu.innerHTML = `
+        <h2>ENTER THE FUTURE</h2>
+        <p>2080 — THE CITY NEVER STOPS</p>
+        <button id="start">START RUNNING</button>
+        <button id="characters">CHARACTERS</button>
+        <button id="shop">CROWNIX SHOP</button>
+    `;
+    document.getElementById("start").onclick = startGame;
+    document.getElementById("characters").onclick = () =>
+        alert("Character selection is coming in the next development stage.");
+    document.getElementById("shop").onclick = () =>
+        alert("The CROWNIX shop is coming in the next development stage.");
+}
+
+function pauseGame() {
+    running = false;
+    menu.style.display = "block";
+    menu.innerHTML = `
+        <h2>GAME PAUSED</h2>
+        <button id="resume">RESUME</button>
+        <button id="quit">MAIN MENU</button>
+    `;
+    document.getElementById("resume").onclick = () => {
+        menu.style.display = "none";
+        running = true;
+        animate();
+    };
+    document.getElementById("quit").onclick = showMenu;
+}
+
+function animate() {
     if (!running) return;
 
-    score += delta * 10;
-    scoreText.textContent = Math.floor(score);
+    animationId = requestAnimationFrame(animate);
 
-    // Smooth lane movement
-    player.position.x +=
-        (lanes[lane] - player.position.x) * Math.min(1, delta * 12);
+    score++;
+    speed = Math.min(0.8, 0.35 + score / 12000);
+    scoreText.textContent = score;
 
-    // Jump physics
-    if (jumpVelocity !== 0 || playerY > 0) {
-        playerY += jumpVelocity;
+    player.position.x += (lane * 3 - player.position.x) * 0.18;
+
+    // Jump movement
+    if (jumping) {
+        player.position.y += jumpVelocity;
         jumpVelocity -= 0.012;
-
-        if (playerY <= 0) {
-            playerY = 0;
-            jumpVelocity = 0;
+        if (player.position.y <= 0) {
+            player.position.y = 0;
+            jumping = false;
         }
-
-        player.position.y = playerY;
     }
 
-    // Running animation
-    player.rotation.z = Math.sin(Date.now() * 0.012) * 0.04;
-
-    spawnTimer += delta;
-    if (spawnTimer > Math.max(0.65, 1.5 - score / 2000)) {
-        createObstacle();
-        if (Math.random() > 0.35) createCoin();
-        spawnTimer = 0;
+    // Slide movement
+    if (sliding) {
+        slideTimer -= 0.016;
+        body.scale.y = 0.45;
+        head.position.y = 1.3;
+        if (slideTimer <= 0) {
+            sliding = false;
+            body.scale.y = 1;
+            head.position.y = 2.05;
+        }
     }
 
-    // Move road markings
-    roadLines.forEach(line => {
-        line.position.z += gameSpeed * delta * 60;
-        if (line.position.z > 8) line.position.z -= 104;
+    // Skateboard ride: ground-based and temporary
+    if (boardTimer > 0) {
+        boardTimer -= 0.016;
+        board.visible = true;
+        player.position.y = 0;
+        jumping = false;
+    } else {
+        board.visible = false;
+    }
+
+    legs.forEach((leg, i) => {
+        leg.rotation.x = Math.sin(score * 0.18 + i * Math.PI) * 0.6;
     });
 
-    // Move city
+    // Move city and road markings
+    markings.forEach(line => {
+        line.position.z += speed;
+        if (line.position.z > 8) line.position.z = -95;
+    });
+
     buildings.forEach(building => {
-        building.position.z += gameSpeed * delta * 60;
-        if (building.position.z > 15) building.position.z -= 110;
+        building.position.z += speed * 0.65;
+        if (building.position.z > 15) building.position.z -= 140;
     });
 
-    // Move obstacles and detect collisions
+    // Generate objects
+    lastSpawn++;
+    lastCoin++;
+
+    if (lastSpawn > 85) {
+        createObstacle();
+        lastSpawn = 0;
+    }
+
+    if (lastCoin > 35) {
+        createCoin();
+        lastCoin = 0;
+    }
+
+    // Move obstacles
     for (let i = obstacles.length - 1; i >= 0; i--) {
-        const item = obstacles[i];
-        item.position.z += gameSpeed * delta * 60;
+        const o = obstacles[i];
+        o.position.z += speed;
 
         if (
-            Math.abs(item.position.z - player.position.z) < 0.9 &&
-            Math.abs(item.position.x - player.position.x) < 0.85 &&
-            playerY < 1.1
+            Math.abs(o.position.z) < 0.9 &&
+            Math.abs(o.position.x - player.position.x) < 1.1 &&
+            player.position.y < 0.75 &&
+            !sliding
         ) {
-            endGame();
+            if (boardTimer > 0) {
+                boardTimer = 0;
+                board.visible = false;
+                scene.remove(o);
+                obstacles.splice(i, 1);
+                continue;
+            }
+            gameOver();
             return;
         }
 
-        if (item.position.z > 12) {
-            scene.remove(item);
+        if (o.position.z > 12) {
+            scene.remove(o);
             obstacles.splice(i, 1);
         }
     }
 
-    // Move and collect CROWNIX
-    for (let i = coinObjects.length - 1; i >= 0; i--) {
-        const coin = coinObjects[i];
-        coin.position.z += gameSpeed * delta * 60;
-        coin.rotation.z += delta * 3;
+    // Collect coins
+    for (let i = collectibles.length - 1; i >= 0; i--) {
+        const c = collectibles[i];
+        c.position.z += speed;
+        c.rotation.y += 0.08;
 
         if (
-            Math.abs(coin.position.z - player.position.z) < 1 &&
-            Math.abs(coin.position.x - player.position.x) < 0.9
+            Math.abs(c.position.z) < 1 &&
+            Math.abs(c.position.x - player.position.x) < 1.2
         ) {
-            crownix += 1;
-            coinsText.textContent = crownix;
-            scene.remove(coin);
-            coinObjects.splice(i, 1);
+            coins++;
+            localStorage.setItem("nexoraCoins", coins);
+            coinsText.textContent = coins;
+            scene.remove(c);
+            collectibles.splice(i, 1);
             continue;
         }
 
-        if (coin.position.z > 12) {
-            scene.remove(coin);
-            coinObjects.splice(i, 1);
+        if (c.position.z > 12) {
+            scene.remove(c);
+            collectibles.splice(i, 1);
         }
     }
 
-    gameSpeed = Math.min(0.55, 0.32 + score / 10000);
-}
-
-function endGame() {
-    running = false;
-    menu.style.display = "block";
-    menu.innerHTML = `
-        <h2>RUN OVER!</h2>
-        <p style="margin:12px;color:#65eaff">
-            SCORE: ${Math.floor(score)}
-        </p>
-        <p style="margin:12px;color:#ffd76a">
-            👑 CROWNIX: ${crownix}
-        </p>
-        <button onclick="startGame()">PLAY AGAIN</button>
-    `;
-}
-
-function startGame() {
-    obstacles.forEach(o => scene.remove(o));
-    coinObjects.forEach(c => scene.remove(c));
-    obstacles.length = 0;
-    coinObjects.length = 0;
-
-    score = 0;
-    lane = 1;
-    playerY = 0;
-    jumpVelocity = 0;
-    spawnTimer = 0;
-    gameSpeed = 0.32;
-
-    player.position.set(0, 0, 3);
-    scoreText.textContent = "0";
-
-    menu.style.display = "none";
-    running = true;
-}
-
-function animate() {
-    requestAnimationFrame(animate);
-
-    const delta = Math.min(clock.getDelta(), 0.05);
-    updateGame(delta);
+    camera.position.x += (player.position.x * 0.18 - camera.position.x) * 0.04;
+    camera.lookAt(player.position.x * 0.12, 1, -8);
 
     renderer.render(scene, camera);
 }
 
-const clock = new THREE.Clock();
+document.getElementById("start").onclick = startGame;
+document.getElementById("characters").onclick = () =>
+    alert("Character selection is coming in the next development stage.");
+document.getElementById("shop").onclick = () =>
+    alert("The CROWNIX shop is coming in the next development stage.");
 
-document.getElementById("start").addEventListener("click", startGame);
-
-document.getElementById("left").addEventListener("click", moveLeft);
-document.getElementById("right").addEventListener("click", moveRight);
-document.getElementById("jump").addEventListener("click", jump);
-
-document.getElementById("characters").addEventListener("click", () => {
-    alert("Character selection is coming in our next update!");
-});
-
-document.getElementById("shop").addEventListener("click", () => {
-    alert("The CROWNIX shop is coming in our next update!");
-});
-
-// Keyboard controls
-document.addEventListener("keydown", event => {
-    if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") moveLeft();
-    if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") moveRight();
-    if (event.key === "ArrowUp" || event.code === "Space") jump();
-});
-
-// Mobile swipe controls
-let touchStartX = 0;
-let touchStartY = 0;
-
-screen.addEventListener("touchstart", event => {
-    touchStartX = event.changedTouches[0].clientX;
-    touchStartY = event.changedTouches[0].clientY;
-}, { passive: true });
-
-screen.addEventListener("touchend", event => {
-    const dx = event.changedTouches[0].clientX - touchStartX;
-    const dy = event.changedTouches[0].clientY - touchStartY;
-
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
-        dx > 0 ? moveRight() : moveLeft();
-    } else if (dy < -30) {
-        jump();
-    }
-}, { passive: true });
-
-// Resize support
-window.addEventListener("resize", () => {
-    if (!renderer) return;
+function resizeGame() {
     camera.aspect = screen.clientWidth / screen.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(screen.clientWidth, screen.clientHeight);
-});
+}
 
-createGame();
-animate();
+window.addEventListener("resize", resizeGame);
+renderer.render(scene, camera);
